@@ -1,73 +1,18 @@
-﻿# Local Agent Companion
-
-An offline-first, privacy-preserving AI agent running locally on a laptop (`Qwen2.5 1.5B Instruct` via Ollama) with remote mobile supervision over HTTPS and Server-Sent Events (SSE)—without screen sharing.
-
-## Key Features
-
-- **100% Local AI Inference:** Powered by `qwen2.5:1.5b` via Ollama on CPU (~1.23 GB total working set across `llama-server`, `ollama`, and Python, well within the 5–6 GB RAM ceiling).
-- **Structured Tool Calling & Path Protection:**
-  - `list_files`: Lists workspace files and folders.
-  - `search_files`: Searches files within `workspace/` while blocking path traversal (`..`, drive letters, junctions outside workspace).
-  - `move_by_type`: Organizes matching files by extension into target folders inside `workspace/`.
-- **Human-in-the-Loop Approval Gate:** Sensitive file operations are queued in SQLite (`approvals.db`) and executed only after explicit user approval from the dashboard.
-- **Live SSE Streaming & Task History:** Streams real-time task states (`received`, `thinking`, `tool_selected`, `needs_approval`, `approved`/`rejected`, `file`, `done`, `cancelled`) and persists task history in SQLite (`history.db`).
-- **Sandboxed Python Execution:** `backend/sandbox_exec.py` (`/api/sandbox/run`) validates Python code with static AST inspection (blocking imports, dunder attributes, and unsafe builtins) before running in an isolated subprocess (`python -I -B`) inside `workspace/` with a 5-second timeout.
-- **System Monitoring:** Live CPU, RAM, and disk usage exposed at `/api/system` via `psutil`.
-- **Authenticated Remote Supervision:** Session login with rate limiting, `TrustedHostMiddleware`, and `mkcert` HTTPS over local Wi-Fi / mobile hotspot.
-
-## Project Structure
-
-```text
-LocalAgentCompanion/
-├── backend/
-│   ├── main.py           # FastAPI app, routes, TrustedHostMiddleware, static UI serving
-│   ├── agent.py          # Structured JSON tool-calling engine via Ollama
-│   ├── tools.py          # Workspace-confined file listing & search
-│   ├── organize.py       # File-type organization plan & execution
-│   ├── approvals.py      # SQLite pending approval queue
-│   ├── history.py        # SQLite persistent task history
-│   ├── tasks.py          # Async task runner & SSE event stream
-│   ├── sandbox_exec.py   # AST validation + isolated subprocess Python runner
-│   ├── auth.py           # Password setup & session authentication
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── App.tsx       # Dashboard (chat, approvals, SSE activity, system stats, history)
-│   │   ├── Root.tsx      # Auth wrapper
-│   │   └── api.ts        # Typed API & SSE helpers
-│   └── package.json
-├── workspace/            # Sandboxed working directory for agent file operations
-├── database/             # Local SQLite DBs & mkcert TLS certs (gitignored)
-└── README.md
-
-cd "$HOME\LocalAgentCompanion"
-
-# 1. Create .gitignore to exclude secrets, local DBs, venvs, and build artifacts
-@'
-# Python
-backend/.venv/
+﻿backend/.venv/
 __pycache__/
 *.py[cod]
-
-# Node / Frontend build
 frontend/node_modules/
 frontend/dist/
-
-# Local databases, TLS certificates & private keys
 database/*.db
 database/*.db-wal
 database/*.db-shm
 database/*.pem
 database/*.key
 database/*.crt
-
-# Workspace test files & models
 workspace/*
 !workspace/.gitkeep
 models/*
 !models/.gitkeep
-
-# OS / Editor
 .DS_Store
 Thumbs.db
 .vscode/
